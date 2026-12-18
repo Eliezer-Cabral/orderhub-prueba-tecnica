@@ -1,4 +1,4 @@
-// Consultas B1-B5 para mongosh.  Uso:  mongosh orderhub --file queries.js
+// Consultas B1-B5 para mongosh.  Uso:  mongosh --quiet --file queries.js   (o: docker compose exec -T mongo mongosh --quiet < queries.js)
 // (o pegarlas una a una en mongosh). Incluye datos de ejemplo para que sea ejecutable de punta a punta.
 
 use("orderhub_queries");
@@ -39,7 +39,7 @@ printjson(db.orders.aggregate([
       createdAt: { $gte: ISODate("2026-11-01T00:00:00Z"), $lt: ISODate("2026-12-01T00:00:00Z") },
   } },
   { $group: { _id: "$customerId", totalCents: { $sum: "$totalCents" }, orders: { $sum: 1 } } },
-  { $sort: { totalCents: -1 } },
+  { $sort: { totalCents: -1, _id: 1 } }, // desempate determinista
 ]).toArray());
 // Esperado: c1 -> 12000 (1 orden), c2 -> 5000 (1 orden)
 

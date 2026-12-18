@@ -1,5 +1,7 @@
 # OrderHub - Plan (A1)
 
+> Plan inicial histórico (primer commit, antes de programar). Se escribió antes de conocer las secciones B y C; los cambios posteriores (Mongo, centavos, 502/504 en lugar de 503, estado CONFIRMED) están en la sección **Ajustes** al final.
+
 ## Requisitos
 - R1. Registrar ordenes solo para clientes activos.
 - R2. Los precios vienen del catalogo externo; el cliente no los envia.

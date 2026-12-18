@@ -43,11 +43,11 @@ Productos del mock: 1 (9.99), 2 (19.99), 3 (14.99), 4 (12.99), 5 (8.99); `500` r
 ```bash
 npm test      # node --test test/  (sin Mongo ni red)
 ```
-Cubren descuento (límite 10000, 9999, redondeo), idempotencia/409, concurrencia, fallos externos (404→422, 5xx→502, timeout→504, sin orden parcial), validación, 404/403, paginación y el cliente de catálogo.
+Cubren descuento (límite 10000, 9995, redondeo), idempotencia/409, concurrencia, fallos externos (404→422, 5xx→502, timeout→504, sin orden parcial), validación, 404/403, paginación y el cliente de catálogo.
 
 ### Consultas MongoDB (B1–B5)
 ```bash
-mongosh "mongodb://localhost:27017" --file queries.js
+mongosh --quiet --file queries.js
 ```
 Usa la base `orderhub_queries` (la recrea con los datos de ejemplo), no la de la API.
 
@@ -76,12 +76,17 @@ Respuesta de `POST /orders` (precio 9.99 × 2 con el mock/dummyjson):
 ```
 Respuesta de `GET /orders`: `{ "data":[...], "total": N, "page": 1, "limit": 10 }` (`total` = coincidencias totales del filtro, no de la página).
 
+## Límites de validación
+`quantity` entre 1 y 10000; `externalOrderId` y `customerId` de hasta 64 caracteres; el subtotal debe ser un entero seguro; body JSON de hasta 100 kb; `limit` máximo 100.
+
 ## Códigos de estado
 | Código | Caso |
 |---|---|
 | 201 | Orden creada |
 | 200 | Reintento idempotente (mismo `externalOrderId` y payload) / listado OK |
-| 400 | Datos inválidos, JSON malformado, paginación inválida (`page`/`limit` no enteros positivos, `limit` > 100) |
+| 400 | Datos inválidos, JSON malformado, paginación inválida (`page`/`limit` no enteros positivos, `limit` > 100), `customerId` vacío o repetido |
+| 413 | Body mayor a 100 kb |
+| 415 | Content-Type o charset no soportado |
 | 403 | Cliente inactivo |
 | 404 | Cliente inexistente |
 | 409 | `externalOrderId` ya existe con payload distinto |

@@ -68,7 +68,7 @@ sequenceDiagram
 
 Listado: `find(filter).sort({createdAt:-1, externalOrderId:1}).skip().limit()` + `countDocuments(filter)` en paralelo; el desempate por `externalOrderId` da paginación estable. Sin `customerId` el filtro es vacío y el sort por `createdAt` no tiene índice dedicado (el índice compuesto no lo cubre) → colscan+sort en memoria; aceptable al tamaño actual.
 
-`queries.js` (B5) propone además `{status:1, createdAt:-1}` para la consulta B2; ese índice **no** lo crea la API, sólo el script.
+El índice `{status:1, createdAt:-1}` (`status_createdAt`) acelera la consulta B2; lo crean tanto la API (`mongoRepo.js`) como `queries.js` (B5).
 
 Un documento = una orden, por lo que la inserción es atómica sin transacciones.
 
@@ -94,7 +94,7 @@ Un documento = una orden, por lo que la inserción es atómica sin transacciones
 - Cambiar de catálogo: variable `CATALOG_BASE_URL` (p. ej. `http://localhost:4000` con `npm run mock`); en tests se inyecta `fetchImpl`.
 
 ## 6. Dinero
-Enteros en centavos. `toCents = Math.round(price*100)` (cubre errores de coma flotante como 19.99*100 = 1998.9999…). Descuento `Math.round(subtotal*0.1)`: `.5` redondea hacia arriba (10005 → 1001, total 9004). Los totales de línea y orden son enteros; no se almacenan decimales ni moneda.
+Enteros en centavos. `toCents = Math.round(Number((price*100).toFixed(6)))`: el `toFixed(6)` elimina el error de coma flotante antes de redondear (1.005*100 = 100.49999999999999 daría 100 con `Math.round` directo; con la corrección da 101). Descuento `Math.round(subtotal*0.1)`: `.5` redondea hacia arriba (10005 → 1001, total 9004). Los totales de línea y orden son enteros; no se almacenan decimales ni moneda.
 
 ## 7. Decisiones y trade-offs
 - **Rechazar** `productId` repetidos (en vez de consolidar): lo exige la especificación y simplifica el snapshot.
@@ -112,6 +112,6 @@ Enteros en centavos. `toCents = Math.round(price*100)` (cubre errores de coma fl
 - Si el cliente existe pero `GET /orders?customerId=` recibe un id inexistente, devuelve lista vacía (no 404).
 - Rutas desconocidas usan el 404 por defecto de Express (HTML, no JSON).
 - Sólo existe el estado `CONFIRMED`; no hay cancelación, `GET /orders/{id}` ni endpoints de ventas.
-- `seed.js` detecta ejecución directa comparando `import.meta.url` con `file:///` + ruta; ese formato es el de Windows (en Linux/macOS la ruta ya empieza con `/` y la comparación puede fallar, con lo que `npm run seed` no haría nada). `npm start` hace el seed de todos modos.
+- `seed.js` detecta la ejecución directa con `pathToFileURL(process.argv[1])`, portable en Windows, Linux y macOS. `npm start` también hace el seed.
 - Tests de concurrencia sólo contra el repo en memoria; faltan pruebas de integración con MongoDB real (p. ej. `mongodb-memory-server` o el contenedor de docker-compose).
 - Mejoras: tests de integración con Mongo, índice para listados sin filtro, validación de variables de entorno, logging estructurado, healthcheck, OpenAPI, límite de items y de concurrencia hacia el catálogo.

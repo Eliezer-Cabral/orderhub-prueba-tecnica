@@ -11,9 +11,9 @@ Permitir que un sistema cliente registre órdenes de compra de clientes existent
 ## 3. Reglas de negocio
 ### 3.1 Validación de `POST /orders` (400 si falla)
 - Body JSON objeto (no array/nulo).
-- `externalOrderId`: string no vacío (se hace `trim`).
-- `customerId`: string no vacío (se hace `trim`).
-- `items`: arreglo no vacío; cada elemento objeto con `productId` y `quantity` **enteros positivos**.
+- `externalOrderId`: string no vacío, máx. 64 caracteres (se hace `trim`).
+- `customerId`: string no vacío, máx. 64 caracteres (se hace `trim`).
+- `items`: arreglo no vacío; cada elemento objeto con `productId` y `quantity` **enteros positivos** (`quantity` entre 1 y 10000; el subtotal debe ser un entero seguro).
 - `productId` repetido dentro de la orden → 400 (no se consolida, se rechaza).
 - Cualquier campo extra (p. ej. `price`) se ignora: el precio sólo viene del catálogo.
 
@@ -22,7 +22,7 @@ Permitir que un sistema cliente registre órdenes de compra de clientes existent
 - Seed: `c1` Ana (activa), `c2` Luis (inactivo), `c3` Sol (activa).
 
 ### 3.3 Precios y totales (todo en centavos enteros)
-- `unitPriceCents = Math.round(price * 100)`.
+- `unitPriceCents = Math.round(Number((price * 100).toFixed(6)))` (redondeo al entero más cercano; evita errores de coma flotante, p. ej. 1.005 → 101).
 - `lineTotalCents = unitPriceCents × quantity`; `subtotalCents` = suma de líneas.
 - Si `subtotalCents >= 10000` → `discountCents = Math.round(subtotal × 0.1)`; si no, 0.
 - `totalCents = subtotalCents − discountCents`.
@@ -55,7 +55,9 @@ La orden se guarda sólo si **todos** los productos se consultaron con éxito. S
 |---|---|
 | 201 | Orden creada |
 | 200 | Reintento idempotente; listado |
-| 400 | Validación / JSON inválido / paginación inválida |
+| 400 | Validación / JSON inválido / paginación o `customerId` inválidos |
+| 413 | Body mayor a 100 kb |
+| 415 | Content-Type o charset no soportado |
 | 403 | Cliente inactivo |
 | 404 | Cliente inexistente |
 | 409 | `externalOrderId` con payload distinto |

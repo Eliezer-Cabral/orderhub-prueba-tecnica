@@ -21,7 +21,7 @@ describe('POST /orders - descuento', () => {
     assert.deepEqual([b.subtotalCents, b.discountCents, b.totalCents], [10000, 1000, 9000]);
   });
 
-  it('no aplica descuento en 9999 y redondea el descuento al centavo', async () => {
+  it('no aplica descuento bajo 10000 (9995) y redondea el descuento al centavo', async () => {
     // 3335 x 3 = 10005 -> 10% = 1000.5 -> 1001 ; total 9004
     const b = await (await s.post(order({ externalOrderId: 'D-3', items: [{ productId: 3, quantity: 3 }] }))).json();
     assert.deepEqual([b.subtotalCents, b.discountCents, b.totalCents], [10005, 1001, 9004]);
