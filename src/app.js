@@ -27,6 +27,7 @@ export function createApp({ service }) {
   app.use((err, req, res, next) => {
     if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
     if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'JSON inválido' });
+    if (err?.status >= 400 && err?.status < 500) return res.status(err.status).json({ error: err.type ?? 'Solicitud inválida' });
     console.error(err);
     res.status(500).json({ error: 'Error interno' });
   });

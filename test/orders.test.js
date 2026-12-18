@@ -143,3 +143,29 @@ describe('GET /orders', () => {
     it(`400 con ${qs}`, async () => { assert.equal((await s.get(qs)).status, 400); });
   }
 });
+
+describe('Hallazgos del red-team (regresión)', () => {
+  let s; before(async () => { s = await startServer(); }); after(() => s.close());
+
+  it('quantity sin tope -> 400 (antes producía totales corruptos)', async () => {
+    for (const q of [10001, Number.MAX_SAFE_INTEGER, 1e21]) {
+      assert.equal((await s.post(order({ externalOrderId: 'R-1', items: [{ productId: 1, quantity: q }] }))).status, 400);
+    }
+    assert.equal(s.repo.orders.length, 0);
+  });
+  it('ids demasiado largos -> 400', async () => {
+    assert.equal((await s.post(order({ externalOrderId: 'x'.repeat(65) }))).status, 400);
+    assert.equal((await s.post(order({ externalOrderId: 'R-2', customerId: 'c'.repeat(65) }))).status, 400);
+  });
+  it('body > 100kb -> 413 y content-type con charset inválido -> 415 (antes 500)', async () => {
+    const big = await fetch(`${s.base}/orders`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ externalOrderId: 'x'.repeat(200000) }) });
+    assert.equal(big.status, 413);
+    const cs = await fetch(`${s.base}/orders`, { method: 'POST', headers: { 'content-type': 'application/json; charset=foo' }, body: '{}' });
+    assert.equal(cs.status, 415);
+  });
+  it('GET con customerId vacío, repetido o page gigante -> 400', async () => {
+    for (const qs of ['?customerId=', '?customerId=c1&customerId=c3', '?page=99999999999999999999']) {
+      assert.equal((await s.get(qs)).status, 400, qs);
+    }
+  });
+});

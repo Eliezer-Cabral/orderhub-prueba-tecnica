@@ -1,5 +1,6 @@
 import { ConflictError, CustomerInactiveError, CustomerNotFoundError, DuplicateKeyError } from './errors.js';
 import { computeTotals, toCents } from './pricing.js';
+import { ValidationError } from './errors.js';
 import { fingerprint, validateCreateOrder } from './validation.js';
 
 export function createOrderService({ repo, catalog }) {
@@ -35,12 +36,14 @@ export function createOrderService({ repo, catalog }) {
           lineTotalCents: unitPriceCents * i.quantity,
         };
       });
+      const totals = computeTotals(items);
+      if (!Number.isSafeInteger(totals.subtotalCents)) throw new ValidationError('El total de la orden excede el límite permitido');
       const order = {
         externalOrderId: input.externalOrderId,
         customerId: input.customerId,
         status: 'CONFIRMED',
         items,
-        ...computeTotals(items),
+        ...totals,
         createdAt: new Date(),
         fingerprint: fp,
       };

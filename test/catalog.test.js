@@ -29,3 +29,11 @@ describe('catalog client', () => {
     await assert.rejects(client(async () => { throw new TypeError('fetch failed'); }).getProduct(1), ExternalError);
   });
 });
+
+import { toCents } from '../src/pricing.js';
+describe('toCents (redondeo al entero más cercano)', () => {
+  it('no se equivoca con errores de coma flotante', () => {
+    const cases = { 1.005: 101, 8.325: 833, 1.255: 126, 10.075: 1008, 0.285: 29, 19.99: 1999, 19.995: 2000, 0: 0 };
+    for (const [price, cents] of Object.entries(cases)) assert.equal(toCents(Number(price)), cents, price);
+  });
+});
