@@ -7,6 +7,7 @@ export async function createMongoRepo(db) {
   const orders = db.collection('orders');
   await orders.createIndex({ externalOrderId: 1 }, { unique: true, name: 'uniq_externalOrderId' });
   await orders.createIndex({ customerId: 1, createdAt: -1 }, { name: 'customer_createdAt' });
+  await orders.createIndex({ status: 1, createdAt: -1 }, { name: 'status_createdAt' }); // consulta B2
   return {
     customers,
     findCustomer: (id) => customers.findOne({ _id: id }),

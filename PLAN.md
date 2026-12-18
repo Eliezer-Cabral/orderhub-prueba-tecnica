@@ -44,3 +44,15 @@
 - CA6. total = suma(cantidad * precio_snapshot).
 - CA7. Cantidad <= 0 o lista vacia -> 400.
 - CA8. Consulta de ventas devuelve totales correctos para un rango de fechas.
+
+---
+
+## Ajustes tras leer las secciones B y C (el plan original de arriba se conserva)
+- Persistencia: MongoDB (colecciones `customers` y `orders` con items embebidos) en lugar de tablas SQL; campo de cliente `active`.
+- Dinero en centavos enteros (`totalCents`); no se guarda moneda.
+- Estado inicial de la orden: `CONFIRMED`. Descuento 10% si subtotal >= 10000.
+- Catalogo: dummyjson (`GET /products/{id}`); 404 -> 422, 5xx/red/respuesta invalida -> 502, timeout -> 504 (reemplaza el 503 supuesto).
+- Cliente inexistente 404, inactivo 403. Productos repetidos -> 400 (resuelve la duda 2).
+- Idempotencia por `externalOrderId` (200 mismo payload, 409 distinto) con indice unico (resuelve la duda 7).
+- Sin reintentos automaticos al catalogo: se prefiere fallar rapido con 502/504.
+- Fuera de alcance de la API: `GET /orders/{id}` y endpoint de ventas; las ventas se resuelven con las consultas de `queries.js`.
