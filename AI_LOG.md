@@ -2,7 +2,13 @@
 
 ## Herramientas
 - **Claude Code (CLI, modelo Claude Sonnet 5.5)**: análisis de requisitos, PLAN.md, código (API Express + MongoDB), tests, queries.js, README/docs.
-- **Subagentes de Claude Code** lanzados desde esa sesión: (1) *red-team* que intentó romper la API contra MongoDB 7 real (Docker); (2) *documentación* que redactó README y docs/ leyendo el código.
+- **Subagentes de Claude Code** (herramienta Agent, 5 en total, lanzados desde esa sesión; no se usó la herramienta Workflow):
+  1. *red-team*: intentó romper la API contra MongoDB 7 real en Docker (solo reporta, no edita código).
+  2. *documentación*: redactó README y docs/ leyendo el código.
+  3. *auditor de cumplimiento*: contrastó cada requisito del enunciado con código, tests y docs (solo lectura).
+  4. *evaluador desde cero*: clonó el repo y siguió README y docs/PRUEBAS.md literalmente.
+  5. *revisor de MongoDB*: ejecutó queries.js en su propio contenedor y midió B2 con 5000 órdenes.
+  Flujo: Claude Code implementa -> agentes 1 y 2 en paralelo -> corrige hallazgos -> agentes 3, 4 y 5 en paralelo -> corrige inconsistencias. Cada informe se contrastó con el código y se volvió a ejecutar npm test antes de aceptarlo.
 - **mongosh (contenedor mongo:7)** para ejecutar y verificar queries.js y los índices.
 
 ## Contexto entregado a la IA
@@ -23,3 +29,6 @@ Pegué el enunciado de cada sección del formulario (A, B, C) tal cual. No se in
 
 ## Qué NO se verificó automáticamente
 - La concurrencia contra Mongo real (30 POST simultáneos -> un solo 201) la comprobó el agente red-team con un script externo; en el repo el test de concurrencia corre contra el repositorio en memoria.
+
+7. **Documentación generada por la IA, contradictoria con el código.** El auditor detectó que docs/TECNICO.md afirmaba que la API no creaba el índice status_createdAt y que seed.js fallaba en Linux, ambas ya falsas tras mis arreglos; PLAN.md también hablaba de SQL y 503. Se corrigieron los textos y PLAN.md recibió una nota y una sección de ajustes. Evidencia: commits f1a0d80 y d7d3ed4.
+8. **Decisión humana de frenar la implementación.** Al ver que la IA empezaba a programar con la sección A incompleta, el usuario detuvo la ejecución y pegó las secciones B, C, D y E antes de continuar; eso evitó seguir sobre un stack equivocado.
