@@ -47,6 +47,9 @@ Cubren descuento (límite 10000, 9995, redondeo), idempotencia/409, concurrencia
 
 ### Consultas MongoDB (B1–B5)
 ```bash
+# con el contenedor de docker-compose (no requiere mongosh en el host):
+docker compose exec -T mongo mongosh --quiet --file /dev/stdin < queries.js
+# o, con mongosh instalado en el host:
 mongosh --quiet --file queries.js
 ```
 Usa la base `orderhub_queries` (la recrea con los datos de ejemplo), no la de la API.

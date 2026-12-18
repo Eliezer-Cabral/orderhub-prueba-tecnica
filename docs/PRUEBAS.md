@@ -13,15 +13,16 @@ Resultado esperado: `tests 37 / pass 37 / fail 0`. Cubren: descuento (9995 sin d
 ```bash
 docker compose up -d          # MongoDB en localhost:27017
 cp .env.example .env          # (en PowerShell: Copy-Item .env.example .env)
-npm run seed                  # c1 Ana activa, c2 Luis inactivo, c3 Sol activa
+npm run seed                  # opcional (npm start también lo hace): c1 Ana activa, c2 Luis inactivo, c3 Sol activa
 npm run mock                  # terminal 2: catálogo mock en http://localhost:4000
 ```
-Para usar el mock, en `.env` pon `CATALOG_BASE_URL=http://localhost:4000`. Para usar el catálogo real deja `https://dummyjson.com`. Después, en otra terminal:
+Para usar el mock, en `.env` pon `CATALOG_BASE_URL=http://localhost:4000` (Git Bash: `sed -i 's#^CATALOG_BASE_URL=.*#CATALOG_BASE_URL=http://localhost:4000#' .env`; PowerShell: `(gc .env) -replace '^CATALOG_BASE_URL=.*','CATALOG_BASE_URL=http://localhost:4000' | sc .env`). Para usar el catálogo real deja `https://dummyjson.com`. Después, en otra terminal:
 ```bash
 npm start                     # API en http://localhost:3000
 ```
 
 ### Escenarios (curl, Git Bash / Linux / macOS)
+> En PowerShell usa `curl.exe` y guarda el JSON en un archivo (`-d '@orden.json'`) o un here-string, porque las comillas simples de `-d '{...}'` no funcionan igual.
 Variables: `U=localhost:3000/orders` y `H='content-type: application/json'`
 
 | # | Qué probar | Comando | Esperado |
@@ -63,7 +64,7 @@ Solo deben aparecer las órdenes creadas con éxito (nunca las de los casos 7, 8
 
 ## 3. Consultas B1–B5
 ```bash
-docker compose exec -T mongo mongosh --quiet < queries.js
+docker compose exec -T mongo mongosh --quiet --file /dev/stdin < queries.js
 ```
 Resultados esperados: B1 Ana y Sol; B2 o3 y luego o1; B3 c1 = 12000 (1 orden) y c2 = 5000 (1 orden); B4 Ana 1, Luis 1, Sol 0; B5 crea `uniq_externalOrderId` y `status_createdAt`, el plan de B2 muestra `IXSCAN` sin etapa `SORT`, y el insert duplicado se rechaza con código 11000. (Usa la base `orderhub_queries`, no toca los datos de la API.)
 
