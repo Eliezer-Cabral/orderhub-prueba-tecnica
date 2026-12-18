@@ -1,0 +1,20 @@
+{
+  "name": "orderhub",
+  "version": "1.0.0",
+  "description": "OrderHub - servicio de ordenes",
+  "main": "src/server.js",
+  "scripts": {
+    "test": "node --test test/",
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "seed": "node --env-file-if-exists=.env src/seed.js",
+    "mock": "node mock/catalog-mock.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "express": "^5.3.0",
+    "mongodb": "^7.10.1"
+  }
+}
